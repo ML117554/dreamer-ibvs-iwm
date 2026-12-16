@@ -1,0 +1,26 @@
+task: 'panda_dense_v3'
+steps: 3e5
+env_num: 4
+eval_episode_num: 5
+action_repeat: 1
+train_ratio: 128
+time_limit: 50
+
+seed: ${seed}
+device: ${device}
+
+size: [64, 64]
+reward_type: dense
+render_mode: rgb_array
+target_type: drawer
+renderer: Tiny
+control_type: joints
+goal_image_path: scripts/generated/panda_ibvs_goal_camera_gray.png
+actor_absmax: 1.0
+
+encoder:
+  mlp_keys: 'proprio'
+  cnn_keys: 'image'
+decoder:
+  mlp_keys: 'proprio'
+  cnn_keys: 'image'

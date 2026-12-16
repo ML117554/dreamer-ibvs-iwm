@@ -1,0 +1,9 @@
+defaults:
+  - _base_
+
+deter: 4096
+hidden: 512
+depth: 32
+units: 512
+act: 'SiLU'
+norm: True

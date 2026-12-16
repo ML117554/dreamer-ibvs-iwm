@@ -1,0 +1,177 @@
+act_entropy: 3e-4
+imag_horizon: 15
+horizon: 333
+lamb: 0.95
+free_bits: 1.0
+compile: True
+log_grads: False
+device: ${device}
+
+# --- Analytical-gradient (pathwise) policy optimization ---
+# 'pathwise': differentiate imagined returns through the incremental RSSM
+#             (analytical action Jacobians, terminal critic bootstrap).
+# 'reinforce': conventional score-function actor loss.
+actor_grad: pathwise
+# Actor/critic condition on xi_t = [z_t, h_t, dz_t, a_{t-1}].
+use_aug_feat: True
+# Number of starting states used for the differentiable BPTT rollout
+# (0 = all).  Limits memory/cost; the no-grad value/return targets still
+# use every state.
+pathwise_batch_size: 256
+# Differentiable imagination horizon (null -> imag_horizon).
+pathwise_horizon: null
+# Run the pathwise rollout in fp32 for gradient stability under AMP.
+pathwise_fp32: True
+# K-step teacher-forced IWM loss (0 disables).  Multi-step accuracy matters
+# because the actor gradient is propagated through repeated model steps.
+dyn_multistep: 2
+
+lr: 4e-5
+agc: 0.3
+pmin: 1e-3
+eps: 1e-20
+beta1: 0.9
+beta2: 0.999
+warmup: 1000
+slow_target_update: 1
+slow_target_fraction: 0.02
+
+loss_scales:
+  recon: 1.0
+  rew: 1.0
+  con: 1.0
+  dyn: 2.0
+  dyn_multi: 1.0
+  kl: 0.5
+  policy: 1.0
+  value: 1.0
+  repval: 0.3
+
+rssm:
+  stoch: 32
+  deter: ${model.deter}
+  hidden: ${model.hidden}
+  min_std: 0.1
+  max_std: 1.0
+  z_clip: 2.0
+  iwm_hidden: 512
+  iwm_delta_clip: 1.0
+  obs_layers: 1
+  dyn_layers: 1
+  blocks: 8
+  act: ${model.act}
+  device: ${device}
+
+encoder:
+  mlp_keys: ${env.encoder.mlp_keys}
+  cnn_keys: ${env.encoder.cnn_keys}
+  mlp:
+    shape: null
+    layers: 3
+    units: ${model.units}
+    act: ${model.act}
+    norm: ${model.norm}
+    device: ${device}
+    outscale: null
+    symlog_inputs: True
+    name: 'mlp_encoder'
+  cnn:
+    act: ${model.act}
+    norm: ${model.norm}
+    kernel_size: 5
+    minres: 4
+    depth: ${model.depth}
+    mults: [2, 3, 4, 4]
+
+decoder:
+  mlp_keys: ${env.decoder.mlp_keys}
+  cnn_keys: ${env.decoder.cnn_keys}
+  mlp_dist:
+    name: 'symlog_mse'
+  cnn_dist:
+    name: 'mse'
+  mlp:
+    shape: null
+    layers: 3
+    units: ${model.units}
+    act: ${model.act}
+    norm: ${model.norm}
+    dist:
+      name: 'identity'
+    device: ${device}
+    outscale: 1.0
+    symlog_inputs: False
+    name: 'mlp_decoder'
+  cnn:
+    depth: ${model.depth}
+    units: ${model.units}
+    bspace: 8
+    mults: [2, 3, 4, 4]
+    act: ${model.act}
+    norm: ${model.norm}
+    kernel_size: 5
+    minres: 4
+    outscale: 1.0
+
+reward:
+  shape: [1,]
+  layers: 1
+  units: ${model.units}
+  act: ${model.act}
+  norm: ${model.norm}
+  dist:
+    name: 'mse'
+  outscale: 1.0
+  device: ${device}
+  symlog_inputs: False
+  name: 'reward'
+
+cont:
+  shape: [1,]
+  layers: 1
+  units: ${model.units}
+  act: ${model.act}
+  norm: ${model.norm}
+  dist:
+    name: 'binary'
+  outscale: 1.0
+  device: ${device}
+  symlog_inputs: False
+  name: 'cont'
+
+actor:
+  shape: null
+  layers: 3
+  units: ${model.units}
+  act: ${model.act}
+  norm: ${model.norm}
+  device: ${device}
+  dist:
+    cont:
+      name: 'bounded_normal'
+      min_std: 0.1
+      max_std: 1.0
+      absmax: ${oc.select:env.actor_absmax,null}
+    disc:
+      name: 'onehot'
+      unimix_ratio: 0.01
+    multi_disc:
+      name: 'multi_onehot'
+      unimix_ratio: 0.01
+  outscale: 0.01
+  symlog_inputs: False
+  name: 'actor'
+
+critic:
+  shape: [255,]
+  layers: 3
+  units: ${model.units}
+  act: ${model.act}
+  norm: ${model.norm}
+  device: ${device}
+  dist:
+    name: 'symexp_twohot'
+    bin_num: 255
+  outscale: 0.0
+  symlog_inputs: False
+  name: 'value'

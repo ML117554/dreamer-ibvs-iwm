@@ -1,0 +1,16 @@
+# Training logs and checkpoints (large)
+logdir/
+*.pt
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# IDE / editor
+.idea/
+
+# OS
+.DS_Store
+
+# Stray pip log artifact
+=3.0.0
